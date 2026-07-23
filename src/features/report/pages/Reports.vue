@@ -2,7 +2,7 @@
 import { ref, watch, onMounted } from 'vue'
 import { useAuthStore } from '@/shared/stores/auth'
 import { getKasir } from '@/features/kasir/api'
-import { getDailyReport, getDailyProfit, getWeeklyReport, getMonthlyReport } from '@/features/report/api'
+import { getDailyReport, getWeeklyReport, getMonthlyReport } from '@/features/report/api'
 
 const auth = useAuthStore()
 
@@ -12,8 +12,7 @@ const date = ref(new Date().toISOString().split('T')[0])
 const period = ref('daily')
 const loading = ref(false)
 
-const dailyItems = ref([])
-const dailySummary = ref(null)
+const dailyData = ref([])
 const weeklyData = ref([])
 const monthlyData = ref([])
 
@@ -30,25 +29,13 @@ onMounted(async () => {
 watch(selectedKasir, () => loadCurrentPeriod())
 watch(date, () => loadCurrentPeriod())
 
-async function loadDailyItems() {
+async function loadDaily() {
   loading.value = true
   try {
     const { data } = await getDailyReport(selectedKasir.value, date.value)
-    dailyItems.value = data
+    dailyData.value = data
   } catch {
-    dailyItems.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
-async function loadDailyProfit() {
-  loading.value = true
-  try {
-    const { data } = await getDailyProfit(selectedKasir.value, date.value)
-    dailySummary.value = data
-  } catch {
-    dailySummary.value = null
+    dailyData.value = []
   } finally {
     loading.value = false
   }
@@ -80,8 +67,7 @@ async function loadMonthly() {
 
 function loadCurrentPeriod() {
   if (period.value === 'daily') {
-    loadDailyItems()
-    loadDailyProfit()
+    loadDaily()
   } else if (period.value === 'weekly') {
     loadWeekly()
   } else {
@@ -126,47 +112,28 @@ function formatRupiah(v) {
     <div v-if="loading" class="loading">Memuat...</div>
 
     <!-- DAILY -->
-    <template v-if="period === 'daily' && !loading">
-      <div class="section">
-        <h2>Ringkasan Penjualan</h2>
-        <div v-if="dailySummary" class="summary-grid">
-          <div class="summary-item">
-            <span class="summary-label">Total Transaksi</span>
-            <span class="summary-value">{{ dailySummary.total_transaksi || 0 }}</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Total Penjualan</span>
-            <span class="summary-value primary">{{ formatRupiah(dailySummary.total_penjualan) }}</span>
-          </div>
-        </div>
-        <div v-else class="empty">Tidak ada data</div>
+    <div v-if="period === 'daily' && !loading" class="section">
+      <h2>Laporan Harian</h2>
+      <div v-if="dailyData.length > 0" class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Transaksi</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in dailyData" :key="r.tanggal || i">
+              <td>{{ formatDate(r.tanggal) }}</td>
+              <td>{{ r.jumlah_transaksi }}</td>
+              <td>{{ formatRupiah(r.total_harga) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-
-      <div class="section">
-        <h2>Item Terjual</h2>
-        <div v-if="dailyItems.length > 0" class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Produk</th>
-                <th>Barcode</th>
-                <th>Qty</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(r, i) in dailyItems" :key="r.barcode || i">
-                <td>{{ r.nama_produk }}</td>
-                <td><code>{{ r.barcode }}</code></td>
-                <td>{{ r.total_qty }}</td>
-                <td>{{ formatRupiah(r.total_harga) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div v-else class="empty">Tidak ada data</div>
-      </div>
-    </template>
+      <div v-else class="empty">Tidak ada data</div>
+    </div>
 
     <!-- WEEKLY -->
     <div v-if="period === 'weekly' && !loading" class="section">
@@ -308,32 +275,5 @@ code {
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 12px;
-}
-.summary-grid {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-.summary-item {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px 24px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.summary-label {
-  font-size: 13px;
-  color: #888;
-}
-.summary-value {
-  font-size: 26px;
-  font-weight: 700;
-  color: #1a1a2e;
-}
-.summary-value.primary {
-  color: #e94560;
 }
 </style>

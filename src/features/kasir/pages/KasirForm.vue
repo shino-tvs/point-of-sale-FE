@@ -2,31 +2,27 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { createKasir, updateKasir, getKasirById } from '@/features/kasir/api'
-import { getUsers } from '@/features/user/api'
+import { register } from '@/features/auth/api'
 
 const router = useRouter()
 const route = useRoute()
 const isEdit = route.name === 'KasirEdit'
 const loading = ref(false)
 const error = ref('')
-const users = ref([])
 const form = ref({
-  user_id: '',
+  username: '',
+  password: '',
+  role: 'user',
   modal: '',
 })
 
 onMounted(async () => {
-  try {
-    const { data } = await getUsers()
-    users.value = data
-  } catch {
-    // silent
-  }
   if (isEdit) {
     try {
       const { data } = await getKasirById(route.params.id)
       form.value = {
-        user_id: data.user_id,
+        username: data.username || '',
+        password: '',
         modal: data.modal,
       }
     } catch {
@@ -39,17 +35,21 @@ async function handleSubmit() {
   error.value = ''
   loading.value = true
   try {
-    const payload = {
-      user_id: form.value.user_id, modal: Number(form.value.modal),
-    }
     if (isEdit) {
       await updateKasir(route.params.id, { modal: Number(form.value.modal) })
     } else {
-      await createKasir(payload)
+      if (!form.value.username || !form.value.password) {
+        error.value = 'Username dan password harus diisi'
+        loading.value = false
+        return
+      }
+      const registered = await register(form.value.username, form.value.password, form.value.role)
+      const userId = registered.data.user.id
+      await createKasir({ user_id: userId, modal: Number(form.value.modal) })
     }
     router.push('/kasir')
   } catch (err) {
-    error.value = err.response?.data?.message || 'Failed to save kasir'
+    error.value = err.response?.data?.message || 'Gagal menyimpan kasir'
   } finally {
     loading.value = false
   }
@@ -61,12 +61,23 @@ async function handleSubmit() {
     <h1>{{ isEdit ? 'Edit' : 'Tambah' }} Kasir</h1>
     <div class="form-card">
       <form @submit.prevent="handleSubmit">
-        <div class="form-group" v-if="!isEdit">
-          <label>User</label>
-          <select v-model="form.user_id" required>
-            <option value="">-- Pilih User --</option>
-            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }} ({{ u.role }})</option>
-          </select>
+        <div v-if="!isEdit" class="form-section">
+          <h3>Data User</h3>
+          <div class="form-group">
+            <label>Username</label>
+            <input v-model="form.username" type="text" required placeholder="Masukkan username" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input v-model="form.password" type="password" required placeholder="Masukkan password" />
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select v-model="form.role">
+              <option value="user">User (Kasir)</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <label>Modal (Rp)</label>
@@ -78,7 +89,7 @@ async function handleSubmit() {
           <button type="submit" class="btn-primary" :disabled="loading">
             <i v-if="loading" class="bi bi-arrow-repeat spin"></i>
             <i v-else class="bi bi-check-lg"></i>
-            {{ loading ? ' Saving...' : ' Save' }}
+            {{ loading ? ' Menyimpan...' : ' Simpan' }}
           </button>
         </div>
       </form>
@@ -96,6 +107,16 @@ h1 {
   padding: 32px;
   max-width: 500px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.form-section {
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e0e0e0;
+}
+.form-section h3 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  color: #333;
 }
 .form-group {
   margin-bottom: 20px;

@@ -2,7 +2,10 @@
 import { ref, onMounted } from 'vue'
 import { register } from '@/features/auth/api'
 import { getUsers, deleteUser } from '@/features/user/api'
+import { useAuthStore } from '@/shared/stores/auth'
 import PasswordChangeModal from '@/shared/components/PasswordChangeModal.vue'
+
+const auth = useAuthStore()
 
 const userList = ref([])
 const loading = ref(true)
@@ -111,7 +114,7 @@ function openChangePassword(user) {
             <td><span :class="['badge', u.role === 'admin' ? 'badge-admin' : 'badge-user']">{{ u.role }}</span></td>
             <td>
               <button class="btn-sm btn-key" @click="openChangePassword(u)"><i class="bi bi-key"></i> Password</button>
-              <button class="btn-sm btn-danger" @click="handleDelete(u.id)"><i class="bi bi-trash"></i> Hapus</button>
+              <button v-if="u.role !== 'admin'" class="btn-sm btn-danger" @click="handleDelete(u.id)"><i class="bi bi-trash"></i> Hapus</button>
             </td>
           </tr>
         </tbody>

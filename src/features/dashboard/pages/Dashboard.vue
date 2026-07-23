@@ -108,7 +108,6 @@ function formatDate(d) {
     <div class="quick-actions">
       <h2>Aksi Cepat</h2>
       <div class="actions-grid">
-        <button class="action-btn" @click="router.push('/transaksi/create')"><i class="bi bi-cart-plus"></i> Transaksi Baru</button>
         <button class="action-btn" @click="router.push('/produk/create')"><i class="bi bi-plus-lg"></i> Tambah Produk</button>
         <button class="action-btn" @click="router.push('/stok-masuk/create')"><i class="bi bi-box-arrow-in-down"></i> Restok</button>
       </div>
