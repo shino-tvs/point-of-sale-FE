@@ -33,7 +33,6 @@ const routes = [
       { path: 'shift', name: 'Shift', component: () => import('@/features/shift/pages/ShiftList.vue') },
       { path: 'reconciliation', name: 'Reconciliation', component: () => import('@/features/reconciliation/pages/ReconciliationList.vue') },
       { path: 'reconciliation/create', name: 'ReconciliationCreate', component: () => import('@/features/reconciliation/pages/ReconciliationForm.vue') },
-      { path: 'void-log', name: 'VoidLog', component: () => import('@/features/voidLog/pages/VoidLogList.vue'), meta: { requiresAdmin: true } },
       { path: 'reports', name: 'Reports', component: () => import('@/features/report/pages/Reports.vue'), meta: { requiresAdmin: true } },
       { path: 'password-history', name: 'PasswordHistory', component: () => import('@/features/user/pages/PasswordHistory.vue'), meta: { requiresAdmin: true } },
     ],
